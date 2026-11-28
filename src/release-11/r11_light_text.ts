@@ -43,14 +43,12 @@ export const r11LightText = (
   ...etc
   */
   const polygonName = getPolygonName(n)
-  const simplexName = new paper.PointText({
-    content: getSimplexName(n - 1),
-    justification: 'center',
-    fillColor: STROKE_COLOR,
-    fontFamily: 'FuturaLight',
-    fontSize: NAME_SIZE,
-  })
-  console.log('1 - - point - - 1d')
+  const simplexName = getSimplexName(n - 1)
+  console.log(
+    `${n} ${polygonName} ${polygonName === simplexName ? '\\' : '/'} ${
+      n - 1
+    }d ${simplexName}`,
+  )
 
   const bgColor = new paper.Color({
     hue: 0,
@@ -150,17 +148,23 @@ export const r11LightText = (
     })
     shapeGroup.addChild(name)
     if (n > 3) {
-      if (simplexName.fillColor) simplexName.fillColor.alpha = 0.5
-      simplexName.bounds.topCenter = name.bounds.topCenter
-      // simplexName.bounds.top += nameSize * 1.5
-      simplexName.bounds.top += NAME_SIZE * 1.25
-      shapeGroup.addChild(simplexName)
-
-      // const nameTextGap = simplexName.bounds.top - name.bounds.bottom
-      // const simplexLineTop = simplexName.bounds.top - nameTextGap / 2
+      const simplexText = new paper.PointText({
+        content: simplexName,
+        justification: 'center',
+        fillColor: STROKE_COLOR,
+        fontFamily: 'FuturaLight',
+        fontSize: NAME_SIZE,
+      })
+      if (simplexText.fillColor) simplexText.fillColor.alpha = 0.5
+      simplexText.bounds.topCenter = name.bounds.topCenter
+      // simplexText.bounds.top += nameSize * 1.5
+      simplexText.bounds.top += NAME_SIZE * 1.25
+      shapeGroup.addChild(simplexText)
+      // const nameTextGap = simplexText.bounds.top - name.bounds.bottom
+      // const simplexLineTop = simplexText.bounds.top - nameTextGap / 2
       // const longestTextWidth = Math.max(
       //   name.bounds.width,
-      //   simplexName.bounds.width,
+      //   simplexText.bounds.width,
       // )
       // const simplexLineWidth = longestTextWidth + nameSize * 2.33
       // const simplexLine = new paper.Path.Line({

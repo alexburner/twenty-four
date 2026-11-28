@@ -17,6 +17,10 @@ import { r11DarkWhole } from './release-11/r11_dark_whole'
 import { r11LightSpread } from './release-11/r11_light_spread'
 import { r11LightText } from './release-11/r11_light_text'
 import { r11bColorsSegment, r11bColorsSpace } from './release-11b/r11b_colors'
+import { r11bDarkSwatch } from './release-11b/r11b_dark_swatch'
+import { r11bDarkWhole } from './release-11b/r11b_dark_whole'
+import { r11bLightSpread } from './release-11b/r11b_light_spread'
+import { r11bLightText } from './release-11b/r11b_light_text'
 import { advancedBack } from './release-2/advanced-back'
 import { advancedFace } from './release-2/advanced-face'
 import { introBack } from './release-2/intro-back'
@@ -1015,31 +1019,31 @@ switch (document.location.hash) {
     break
   }
   case '#r11b-dark-swatch': {
-    r7Range(r11DarkSwatch, 0, 24)
-    // r7List(r11DarkSwatch, [47, 48])
-    r7List(r11DarkSwatch, [359, 360])
-    r7List(r11DarkSwatch, [Infinity])
+    r7Range(r11bDarkSwatch, 0, 24)
+    // r7List(r11bDarkSwatch, [47, 48])
+    r7List(r11bDarkSwatch, [359, 360])
+    r7List(r11bDarkSwatch, [Infinity])
     break
   }
   case '#r11b-dark-whole': {
-    r7Range(r11DarkWhole, 0, 24)
-    // r7List(r11DarkWhole, [47, 48])
-    r7List(r11DarkWhole, [359, 360])
-    r7List(r11DarkWhole, [Infinity])
+    r7Range(r11bDarkWhole, 0, 24)
+    // r7List(r11bDarkWhole, [47, 48])
+    r7List(r11bDarkWhole, [359, 360])
+    r7List(r11bDarkWhole, [Infinity])
     break
   }
   case '#r11b-light-text': {
-    r7Range(r11LightText, 0, 24)
-    // r7List(r11LightText, [47, 48])
-    r7List(r11LightText, [359, 360])
-    r7List(r11LightText, [Infinity])
+    r7Range(r11bLightText, 0, 24)
+    // r7List(r11bLightText, [47, 48])
+    r7List(r11bLightText, [359, 360])
+    r7List(r11bLightText, [Infinity])
     break
   }
   case '#r11b-light-spread': {
-    r7Range(r11LightSpread, 0, 24)
-    // r7List(r11LightSpread, [47, 48])
-    r7List(r11LightSpread, [359, 360])
-    r7List(r11LightSpread, [Infinity])
+    r7Range(r11bLightSpread, 0, 24)
+    // r7List(r11bLightSpread, [47, 48])
+    r7List(r11bLightSpread, [359, 360])
+    r7List(r11bLightSpread, [Infinity])
     break
   }
   case '#r11b-colors': {

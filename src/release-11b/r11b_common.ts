@@ -7,7 +7,7 @@ export const CANVAS_W = VIS_WIDTH + BLEED * 2
 export const CANVAS_H = VIS_HEIGHT + BLEED * 2
 export const SWATCH_HEIGHT = VIS_HEIGHT / 12
 
-export const FINE_STROKE_WIDTH = 3
+export const FINE_STROKE_WIDTH = 2
 export const FINE_STROKE_DASH = [
   FINE_STROKE_WIDTH * 0.0645,
   FINE_STROKE_WIDTH * 1.5,
@@ -26,10 +26,10 @@ export const getSwatchColor = (n: number, total: number): paper.Color => {
     // brightness: 0.99,
     // saturation: 0.8,
     // brightness: 0.85,
-    saturation: 0.95,
-    brightness: 0.75,
-    // saturation: 0.9,
-    // brightness: 0.9,
+    // saturation: 0.95,
+    // brightness: 0.75,
+    saturation: 0.9,
+    brightness: 0.9,
   })
 }
 
