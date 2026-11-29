@@ -11,7 +11,11 @@ import { r10LightSpread } from './release-10/r10_light_spread'
 import { r10LightText } from './release-10/r10_light_text'
 import { r10TableD } from './release-10/r10_table_d'
 import { r10TableSpread } from './release-10/r10_table_spread'
-import { r11ColorsSegment, r11ColorsSpace } from './release-11/r11_colors'
+import {
+  r11ColorsRings,
+  r11ColorsSegment,
+  r11ColorsSpace,
+} from './release-11/r11_colors'
 import { r11DarkSwatch } from './release-11/r11_dark_swatch'
 import { r11DarkWhole } from './release-11/r11_dark_whole'
 import { r11LightSpread } from './release-11/r11_light_spread'
@@ -991,11 +995,11 @@ switch (document.location.hash) {
   }
   case '#r11-colors': {
     r11DrawFns([r11ColorsSpace])
-    r10DrawArgs([r11ColorsSegment], {
+    r10DrawArgs([r11ColorsSegment, r11ColorsRings], {
       saturation: 1,
       brightness: 1,
     })
-    r10DrawArgs([r11ColorsSegment], {
+    r10DrawArgs([r11ColorsSegment, r11ColorsRings], {
       saturation: 0.9,
       brightness: 0.9,
     })

@@ -213,3 +213,239 @@ export const r11ColorsSpace = (canvas: HTMLCanvasElement): void => {
   bg.sendToBack()
   drawBleed(CANVAS_W, CANVAS_H, BLEED)
 }
+
+export const r11ColorsRings = (
+  canvas: HTMLCanvasElement,
+  args: { saturation: number; brightness: number },
+): void => {
+  canvas.style.width = `${CANVAS_W}px`
+  canvas.style.height = `${CANVAS_H}px`
+  paper.setup(canvas)
+
+  const BG_COLOR = new paper.Color('white')
+  const STROKE_COLOR = new paper.Color('white')
+  const STROKE_WIDTH = 2
+
+  // Vis area / mask
+  const visX = BLEED * 2
+  const visY = BLEED * 2
+  const visW = VIS_WIDTH - BLEED * 2
+  const visH = VIS_HEIGHT - BLEED * 2
+
+  const visMask = new paper.Path.Rectangle({
+    point: [visX, visY],
+    size: [visW, visH],
+    radius: 30,
+  })
+
+  // Circle geometry
+  const center = new paper.Point(visX + visW / 2, visY + visH / 2)
+  const maxRadius = Math.min(visW, visH) / 2
+
+  // Root + emergent rings + final rainbow ring
+  const colorCounts = [3, 6, 12, 24, 48, 96]
+  const ringCount = colorCounts.length + 1
+  const ringThickness = maxRadius / ringCount
+  const rainbowInner = maxRadius - ringThickness
+
+  // Angle convention:
+  // 0° = top, increasing clockwise.
+  // Root red spans 0°–120°, centered at 60°.
+  const ROOT_OFFSET = 60
+
+  const paths: paper.Path[] = []
+
+  // Color helpers
+  const getHue = (index: number, count: number): number => {
+    return ((((index % count) + count) % count) / count) * 360
+  }
+
+  const getColor = (hue: number): paper.Color => {
+    return new paper.Color({
+      hue,
+      saturation: args.saturation,
+      brightness: args.brightness,
+    })
+  }
+
+  /**
+   * Every hue is positioned by its CENTER angle.
+   *
+   * Existing hues retain their angle across rings.
+   * New hues appear halfway between existing hues.
+   */
+  const getSectorAngles = (
+    index: number,
+    count: number,
+  ): { startAngle: number; endAngle: number } => {
+    const centerAngle = ROOT_OFFSET + (index / count) * 360
+    const halfAngle = 180 / count
+
+    return {
+      startAngle: centerAngle - halfAngle,
+      endAngle: centerAngle + halfAngle,
+    }
+  }
+
+  // Convert polar coordinates to a Paper.js point
+  const pointAt = (radius: number, angleDeg: number): paper.Point => {
+    const angleRad = ((angleDeg - 90) * Math.PI) / 180
+
+    return new paper.Point(
+      center.x + Math.cos(angleRad) * radius,
+      center.y + Math.sin(angleRad) * radius,
+    )
+  }
+
+  /**
+   * Draw an annular sector between two radii.
+   */
+  const makeSector = ({
+    innerRadius,
+    outerRadius,
+    startAngle,
+    endAngle,
+  }: {
+    innerRadius: number
+    outerRadius: number
+    startAngle: number
+    endAngle: number
+  }): paper.Path => {
+    const midAngle = (startAngle + endAngle) / 2
+
+    const p1 = pointAt(innerRadius, startAngle)
+    const p2 = pointAt(outerRadius, startAngle)
+    const p3 = pointAt(outerRadius, endAngle)
+    const p4 = pointAt(innerRadius, endAngle)
+
+    const midOuter = pointAt(outerRadius, midAngle)
+    const midInner = pointAt(innerRadius, midAngle)
+
+    const path = new paper.Path()
+
+    path.moveTo(p1)
+    path.lineTo(p2)
+    path.arcTo(midOuter, p3)
+    path.lineTo(p4)
+    path.arcTo(midInner, p1)
+    path.closed = true
+
+    return path
+  }
+
+  /**
+   * Draw a pie slice originating at the center.
+   */
+  const makeCenterSlice = ({
+    radius,
+    startAngle,
+    endAngle,
+  }: {
+    radius: number
+    startAngle: number
+    endAngle: number
+  }): paper.Path => {
+    const p1 = pointAt(radius, startAngle)
+    const p2 = pointAt(radius, endAngle)
+    const mid = pointAt(radius, (startAngle + endAngle) / 2)
+
+    const path = new paper.Path()
+
+    path.moveTo(center)
+    path.lineTo(p1)
+    path.arcTo(mid, p2)
+    path.closed = true
+
+    return path
+  }
+
+  /**
+   * Emergent color rings.
+   *
+   * Root: R, G, B
+   * Layer 1: Y, C, M
+   * Layer 2: 6 new intermediate hues
+   * Layer 3: 12 new intermediate hues
+   * etc.
+   *
+   * Each new hue starts at its layer's radius and
+   * extends outward, overlapping its parent colors.
+   *
+   * Existing hues are NOT redrawn, so their borders
+   * automatically collapse across subsequent rings.
+   */
+  colorCounts.forEach((count, layerIndex) => {
+    const isRoot = layerIndex === 0
+    const startRadius = layerIndex * ringThickness
+    const endRadius = rainbowInner
+
+    for (let i = 0; i < count; i++) {
+      // Even-indexed hues already exist in the parent layer.
+      // Only odd indices introduce new colors.
+      if (!isRoot && i % 2 === 0) continue
+
+      const { startAngle, endAngle } = getSectorAngles(i, count)
+      const hue = getHue(i, count)
+
+      const path = isRoot
+        ? makeCenterSlice({
+            radius: endRadius,
+            startAngle,
+            endAngle,
+          })
+        : makeSector({
+            innerRadius: startRadius,
+            outerRadius: endRadius,
+            startAngle,
+            endAngle,
+          })
+
+      path.fillColor = getColor(hue)
+      path.strokeColor = STROKE_COLOR
+      path.strokeWidth = STROKE_WIDTH
+      path.strokeJoin = 'round'
+
+      paths.push(path)
+    }
+  })
+
+  /**
+   * Final high-resolution rainbow ring.
+   *
+   * Uses the same center-angle alignment.
+   * Rendered independently from the emergent layers.
+   */
+  const rainbowCount = 180
+
+  for (let i = 0; i < rainbowCount; i++) {
+    const { startAngle, endAngle } = getSectorAngles(i, rainbowCount)
+
+    const path = makeSector({
+      innerRadius: rainbowInner,
+      outerRadius: maxRadius,
+      startAngle,
+      endAngle,
+    })
+
+    path.fillColor = getColor(getHue(i, rainbowCount))
+    path.strokeColor = STROKE_COLOR
+    path.strokeWidth = STROKE_WIDTH
+    path.strokeJoin = 'round'
+
+    paths.push(path)
+  }
+
+  // Clip all color paths to the visualization area
+  const visGroup = new paper.Group([visMask, ...paths])
+  visGroup.clipped = true
+
+  // Card background
+  const swatch = new paper.Path.Rectangle({
+    point: [0, 0],
+    size: [CANVAS_W, CANVAS_H],
+  })
+  swatch.fillColor = BG_COLOR
+  swatch.sendToBack()
+
+  drawBleed(CANVAS_W, CANVAS_H, BLEED)
+}
