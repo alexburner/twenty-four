@@ -19,89 +19,153 @@ export const r11ColorsSegment = (
   const visY = BLEED * 2
   const visW = VIS_WIDTH - BLEED * 2
   const visH = VIS_HEIGHT - BLEED * 2
+
   const visMask = new paper.Path.Rectangle({
     point: [visX, visY],
     size: [visW, visH],
     radius: 30,
   })
-  visMask.fillColor = new paper.Color('red') // temp
 
-  // Color rectangles
-  // visH = 1353 | b-triangle -> 1344
-  const colorCounts = [3, 6, 12, 24, 48, 96, visH]
-  const columnWidth = visW / colorCounts.length
-  const colorRects: paper.Path.Rectangle[] = []
+  // Layers: RGB roots, then progressively finer hues
+  const colorCounts = [3, 6, 12, 24, 48, 96]
+  const columnWidth = visW / (colorCounts.length + 1)
+  const rainbowX = visX + colorCounts.length * columnWidth
 
-  // v3 overlap
-  const colorBridges: paper.Path.Rectangle[] = []
-  colorCounts.forEach((count, columnIndex) => {
-    const x = visX + columnIndex * columnWidth
-    const rectHeight = visH / count
-    const redCenterY = visY + visH / 6
+  // All hues share the same fixed vertical origin
+  const redCenterY = visY + visH / 6
 
-    const prevCount = colorCounts[columnIndex - 1]
-    const prevRectHeight = prevCount ? visH / prevCount : 0
+  const colorPaths: paper.Path[] = []
 
-    const startIndex = Math.floor((visY - redCenterY) / rectHeight - 0.5)
-    const endIndex = Math.ceil((visY + visH - redCenterY) / rectHeight + 0.5)
+  const getHue = (index: number, count: number): number => {
+    return ((((index % count) + count) % count) / count) * 360
+  }
+
+  const getColor = (hue: number): paper.Color => {
+    return new paper.Color({
+      hue,
+      saturation: args.saturation,
+      brightness: args.brightness,
+    })
+  }
+
+  /**
+   * A horizontal color band extending to the rainbow column.
+   *
+   * Root bands have square left edges.
+   * Child bands have a semicircular cap on the left.
+   */
+  const drawColorBand = ({
+    x,
+    y,
+    height,
+    hue,
+    capped,
+  }: {
+    x: number
+    y: number
+    height: number
+    hue: number
+    capped: boolean
+  }): void => {
+    let path: paper.Path
+
+    if (capped) {
+      const radius = height / 2
+
+      path = new paper.Path()
+      path.moveTo(new paper.Point(x + radius, y))
+      path.lineTo(new paper.Point(rainbowX, y))
+      path.lineTo(new paper.Point(rainbowX, y + height))
+      path.lineTo(new paper.Point(x + radius, y + height))
+
+      // Semicircular left cap
+      path.arcTo(new paper.Point(x, y + radius), new paper.Point(x + radius, y))
+
+      path.closed = true
+    } else {
+      path = new paper.Path.Rectangle({
+        point: [x, y],
+        size: [rainbowX - x, height],
+      })
+    }
+
+    path.fillColor = getColor(hue)
+    path.strokeColor = STROKE_COLOR
+    path.strokeWidth = STROKE_WIDTH
+    path.strokeJoin = 'round'
+
+    colorPaths.push(path)
+  }
+
+  /**
+   * Build emergent color layers.
+   *
+   * Root: R, G, B
+   * Layer 1: M/2, Y, C, M/2
+   * Layer 2+: Only new intermediate hues
+   */
+  colorCounts.forEach((count, layerIndex) => {
+    const x = visX + layerIndex * columnWidth
+    const height = visH / count
+    const isRoot = layerIndex === 0
+
+    // Include wrapped hues crossing the top/bottom edges
+    const startIndex = isRoot ? 0 : Math.floor((visY - redCenterY) / height) - 1
+
+    const endIndex = isRoot
+      ? count - 1
+      : Math.ceil((visY + visH - redCenterY) / height) + 1
 
     for (let i = startIndex; i <= endIndex; i++) {
-      const hue = ((((i % count) + count) % count) / count) * 360
-      const y = redCenterY + i * rectHeight - rectHeight / 2
+      // Every even index already exists in the parent layer.
+      // Only odd indices represent newly introduced hues.
+      if (!isRoot && i % 2 === 0) continue
 
-      const fillColor = new paper.Color({
-        hue,
-        saturation: args.saturation,
-        brightness: args.brightness,
+      const y = redCenterY + i * height - height / 2
+
+      // Skip bands completely outside the visualization
+      if (y + height <= visY || y >= visY + visH) continue
+
+      drawColorBand({
+        x,
+        y,
+        height,
+        hue: getHue(i, count),
+        capped: !isRoot,
       })
-
-      const isLastColumn = columnIndex === colorCounts.length - 1
-
-      const rect = new paper.Path.Rectangle({
-        point: [x, y],
-        size: [columnWidth, rectHeight],
-        fillColor,
-        strokeColor: STROKE_COLOR,
-        strokeWidth: isLastColumn ? 0 : STROKE_WIDTH,
-        strokeCap: 'round',
-        strokeJoin: 'round',
-      })
-
-      if (isLastColumn) {
-        rect.position.x += STROKE_WIDTH / 2
-      }
-
-      colorRects.push(rect)
-
-      // Does this hue also exist in the previous column?
-      const prevIndex = prevCount ? (i * prevCount) / count : 0
-      const existsInPrev =
-        columnIndex > 0 && Math.abs(prevIndex - Math.round(prevIndex)) < 1e-8
-
-      if (existsInPrev) {
-        // Bridge across the vertical white stroke.
-        const bridgeWidth = STROKE_WIDTH * 2 + 1
-
-        // Keep the bridge within the smaller color segment.
-        const bridgeHeight = Math.min(rectHeight, prevRectHeight)
-
-        const bridge = new paper.Path.Rectangle({
-          point: [x - bridgeWidth / 2, y + (rectHeight - bridgeHeight) / 2],
-          size: [bridgeWidth, bridgeHeight],
-          fillColor,
-        })
-
-        colorBridges.push(bridge)
-      }
     }
   })
 
-  // Draw bridges above the rectangles so they cover the strokes.
-  colorBridges.forEach((bridge) => bridge.bringToFront())
+  /**
+   * Final column: high-resolution rainbow.
+   *
+   * No stroke or rounded caps.
+   * Uses the same hue alignment as all previous layers.
+   */
+  const rainbowCount = Math.max(1, Math.round(visH))
+  const rainbowHeight = visH / rainbowCount
+  const rainbowStartX = rainbowX + STROKE_WIDTH / 2
 
-  // Clip all color rectangles to the rounded vis area
-  // const visGroup = new paper.Group([visMask, ...colorRects])
-  const visGroup = new paper.Group([visMask, ...colorRects, ...colorBridges])
+  const rainbowStartIndex = Math.floor((visY - redCenterY) / rainbowHeight) - 1
+  const rainbowEndIndex =
+    Math.ceil((visY + visH - redCenterY) / rainbowHeight) + 1
+
+  for (let i = rainbowStartIndex; i <= rainbowEndIndex; i++) {
+    const y = redCenterY + i * rainbowHeight - rainbowHeight / 2
+
+    if (y + rainbowHeight <= visY || y >= visY + visH) continue
+
+    const rect = new paper.Path.Rectangle({
+      point: [rainbowStartX, y],
+      size: [visX + visW - rainbowStartX, rainbowHeight],
+      fillColor: getColor(getHue(i, rainbowCount)),
+    })
+
+    colorPaths.push(rect)
+  }
+
+  // Clip all layers to the rounded visualization area
+  const visGroup = new paper.Group([visMask, ...colorPaths])
   visGroup.clipped = true
 
   // Card background
@@ -111,6 +175,7 @@ export const r11ColorsSegment = (
   })
   swatch.fillColor = BG_COLOR
   swatch.sendToBack()
+
   drawBleed(CANVAS_W, CANVAS_H, BLEED)
 }
 
@@ -128,7 +193,7 @@ export const r11ColorsSpace = (canvas: HTMLCanvasElement): void => {
   spectrumRaster.bounds.top += CANVAS_H / 12
   positionGroup.addChild(spectrumRaster)
 
-  const cieRaster = new paper.Raster('cie-1931')
+  const cieRaster = new paper.Raster('cie-1931-e')
   cieRaster.scale(0.62)
   cieRaster.position.x = CANVAS_W / 2
   cieRaster.position.x += cieRaster.bounds.width * 0.0075
