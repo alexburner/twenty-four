@@ -995,11 +995,23 @@ switch (document.location.hash) {
   }
   case '#r11-colors': {
     r11DrawFns([r11ColorsSpace])
-    r10DrawArgs([r11ColorsSegment, r11ColorsRings], {
+    r10DrawArgs([r11ColorsRings], {
+      saturation: 0.9,
+      brightness: 0.9,
+    })
+    r10DrawArgs([r11ColorsSegment], {
+      saturation: 0.9,
+      brightness: 0.9,
+    })
+    r10DrawArgs([r11bColorsSegment], {
+      saturation: 0.9,
+      brightness: 0.9,
+    })
+    r10DrawArgs([r11ColorsSegment], {
       saturation: 1,
       brightness: 1,
     })
-    r10DrawArgs([r11ColorsSegment, r11ColorsRings], {
+    r10DrawArgs([r11ColorsSegment], {
       saturation: 0.9,
       brightness: 0.9,
     })
