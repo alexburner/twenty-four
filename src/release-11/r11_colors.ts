@@ -10,8 +10,8 @@ export const r11ColorsSegment = (
   canvas.style.height = `${CANVAS_H}px`
   paper.setup(canvas)
 
-  const BG_COLOR = new paper.Color('white')
-  const STROKE_COLOR = new paper.Color('white')
+  const BG_COLOR = new paper.Color('#333')
+  const STROKE_COLOR = BG_COLOR
   const STROKE_WIDTH = 2
 
   // Vis area / mask
@@ -226,6 +226,7 @@ export const r11ColorsRings = (
   const STROKE_COLOR = BG_COLOR
   const STROKE_WIDTH = 2
   const ROOT_OFFSET = 60
+  const NOSE_ANCHOR: 'tip' | 'tangency' = 'tip'
 
   // Vis area
   const visX = 0
@@ -235,20 +236,21 @@ export const r11ColorsRings = (
 
   // Circle geometry
   const center = new paper.Point(visX + visW / 2, visY + visH / 2)
-  const maxRadius = visH / 2 - BLEED
-  // const bgRadius = Math.hypot(visW / 2, visH / 2)
+  const maxRadius = visH / 2 - BLEED * 1.25 //visH * 0.47
 
-  // Emergent color layers + exposed rainbow ring
+  // Emergent color layers
   const colorCounts = [3, 6, 12, 24, 48, 96, 192, 384, 768, 1536]
 
-  const ringCount = colorCounts.length + 1
+  // +1 for white center, +1 for outer rainbow ring
+  const ringCount = colorCounts.length + 2
   const ringThickness = maxRadius / ringCount
+  const whiteRadius = ringThickness * 0.75
   const rainbowInner = maxRadius - ringThickness
 
   // // BACKGROUND: Full-density radial rainbow
   // const rainbowPaths = drawRainbowPaths({
   //   center,
-  //   radius: bgRadius,
+  //   radius: Math.hypot(visW / 2, visH / 2),
   //   saturation: args.saturation,
   //   brightness: args.brightness,
   //   offset: ROOT_OFFSET,
@@ -338,11 +340,18 @@ export const r11ColorsRings = (
   }): paper.Path => {
     const halfAngle = (((endAngle - startAngle) / 2) * Math.PI) / 180
 
-    // Exact tangent-circle geometry
     const sinHalf = Math.sin(halfAngle)
-    const circleCenterRadius = innerRadius / (1 - sinHalf)
+    const cosHalf = Math.cos(halfAngle)
+
+    // Toggle between anchoring the nose tip or tangency points
+    const circleCenterRadius =
+      NOSE_ANCHOR === 'tip'
+        ? innerRadius / (1 - sinHalf)
+        : innerRadius / cosHalf
+
     const circleRadius = circleCenterRadius * sinHalf
-    const tangentRadius = circleCenterRadius * Math.cos(halfAngle)
+    const tangentRadius = circleCenterRadius * cosHalf
+    const tipRadius = circleCenterRadius - circleRadius
 
     // Outer arc
     const outerStart = pointAt(outerRadius, startAngle)
@@ -354,7 +363,7 @@ export const r11ColorsRings = (
     const tangentEnd = pointAt(tangentRadius, endAngle)
 
     // Nose tip
-    const noseTip = pointAt(circleCenterRadius - circleRadius, centerAngle)
+    const noseTip = pointAt(tipRadius, centerAngle)
 
     const path = new paper.Path()
 
@@ -373,10 +382,15 @@ export const r11ColorsRings = (
    *
    * Each unique hue is drawn exactly once.
    * New colors emerge as rounded child sectors.
+   *
+   * All layers are shifted outward by one ring
+   * to accommodate the white center.
    */
   colorCounts.forEach((count, layerIndex) => {
     const isRoot = layerIndex === 0
-    const innerRadius = layerIndex * ringThickness
+
+    // Shift all layers outward by one ring
+    const innerRadius = layerIndex * ringThickness + whiteRadius
     const outerRadius = rainbowInner
 
     for (let i = 0; i < count; i++) {
@@ -409,16 +423,33 @@ export const r11ColorsRings = (
     }
   })
 
+  /**
+   * CENTER: White innermost ring.
+   *
+   * Drawn above the RGB root slices, covering their
+   * center and leaving a clean circular boundary.
+   */
+  const whiteCenter = new paper.Path.Circle({
+    center,
+    radius: whiteRadius,
+    fillColor: new paper.Color('white'),
+    strokeColor: STROKE_COLOR,
+    strokeWidth: STROKE_WIDTH,
+  })
+
   // Clip the emergent rings to remove their outer stroke
   const wheelMask = new paper.Path.Circle({
     center,
     radius: rainbowInner - STROKE_WIDTH / 2,
   })
 
-  const wheelGroup = new paper.Group([wheelMask, ...colorPaths])
+  const wheelGroup = new paper.Group([wheelMask, ...colorPaths, whiteCenter])
   wheelGroup.clipped = true
 
-  const visGroup = new paper.Group([/*...rainbowPaths,*/ wheelGroup])
+  const visGroup = new paper.Group([
+    // ...rainbowPaths,
+    wheelGroup,
+  ])
   visGroup.rotate(180)
   visGroup.scale(-1, 1)
 

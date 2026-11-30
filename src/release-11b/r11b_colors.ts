@@ -12,9 +12,9 @@ export const r11bColorsSegment = (
   canvas.style.height = `${CANVAS_H}px`
   paper.setup(canvas)
 
-  const BG_COLOR = new paper.Color('white')
-  const STROKE_COLOR = new paper.Color('white')
-  const STROKE_WIDTH = 3
+  const BG_COLOR = new paper.Color('#333')
+  const STROKE_COLOR = BG_COLOR
+  const STROKE_WIDTH = 2
 
   // Vis area / mask
   const visX = BLEED * 2
@@ -29,7 +29,7 @@ export const r11bColorsSegment = (
   visMask.fillColor = new paper.Color('red') // temp
 
   // Color rectangles
-  const colorCounts = [3, 6, 12, 24, 48, 96, 96 * Math.floor(visH / 96)]
+  const colorCounts = [3, 6, 12, 24, 48, 96, 96 * Math.floor(visH / 96)] // visH
   const columnWidth = visW / colorCounts.length
   const colorRects: paper.Path.Rectangle[] = []
 
