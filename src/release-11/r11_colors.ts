@@ -242,17 +242,20 @@ export const r11ColorsRings = (
   const center = new paper.Point(visX + visW / 2, visY + visH / 2)
   const maxRadius = Math.min(visW, visH) / 2
 
-  // Root + emergent rings + final rainbow ring
-  const colorCounts = [3, 6, 12, 24, 48, 96]
-  const ringCount = colorCounts.length + 1
+  // Root + emergent color layers
+  const colorCounts = [3, 6, 12, 24, 48, 96, 192, 192 * 2]
+  const ringCount = colorCounts.length
   const ringThickness = maxRadius / ringCount
-  const rainbowInner = maxRadius - ringThickness
 
-  // Root red spans 0°–120°, centered at 60°
+  // 0° = top, increasing clockwise.
+  // Root red spans 0°–120°, centered at 60°.
   const ROOT_OFFSET = 60
 
   const paths: paper.Path[] = []
 
+  /**
+   * Color helpers
+   */
   const getHue = (index: number, count: number): number => {
     return ((((index % count) + count) % count) / count) * 360
   }
@@ -265,10 +268,20 @@ export const r11ColorsRings = (
     })
   }
 
+  /**
+   * Position every color by its center angle.
+   *
+   * Existing colors retain their angular position.
+   * New colors appear halfway between existing colors.
+   */
   const getSectorAngles = (
     index: number,
     count: number,
-  ): { startAngle: number; endAngle: number; centerAngle: number } => {
+  ): {
+    startAngle: number
+    endAngle: number
+    centerAngle: number
+  } => {
     const centerAngle = ROOT_OFFSET + (index / count) * 360
     const halfAngle = 180 / count
 
@@ -279,8 +292,12 @@ export const r11ColorsRings = (
     }
   }
 
+  /**
+   * Convert polar coordinates into a Paper.js point.
+   */
   const pointAt = (radius: number, angleDeg: number): paper.Point => {
     const angleRad = ((angleDeg - 90) * Math.PI) / 180
+
     return new paper.Point(
       center.x + Math.cos(angleRad) * radius,
       center.y + Math.sin(angleRad) * radius,
@@ -288,7 +305,9 @@ export const r11ColorsRings = (
   }
 
   /**
-   * Standard center-root pie slice
+   * Root color: standard pie slice from center.
+   *
+   * Used only for R, G, B.
    */
   const makeCenterSlice = ({
     radius,
@@ -304,6 +323,7 @@ export const r11ColorsRings = (
     const mid = pointAt(radius, (startAngle + endAngle) / 2)
 
     const path = new paper.Path()
+
     path.moveTo(center)
     path.lineTo(p1)
     path.arcTo(mid, p2)
@@ -313,16 +333,22 @@ export const r11ColorsRings = (
   }
 
   /**
-   * Child sector with a rounded inner nose.
+   * Child color: radial sector with a perfectly
+   * circular, tangent inner nose.
    *
-   * One path per unique color:
-   * - begins at the ring where that color is introduced
-   * - extends all the way out to rainbowInner
-   * - has a rounded "nose" on the inside
+   * The nose tip is anchored at innerRadius.
+   * Its circle is tangent to both radial side walls.
    *
-   * The "nose" is created by:
-   * 1. clipping the inner end back toward the centerline
-   * 2. connecting the two clipped side points with a rounded arc
+   * Geometry:
+   *
+   * alpha = half the wedge angle
+   * d = innerRadius / (1 - sin(alpha))
+   * r = d * sin(alpha)
+   * t = d * cos(alpha)
+   *
+   * d: distance from wheel center to nose circle center
+   * r: nose circle radius
+   * t: distance from wheel center to tangency points
    */
   const makeNosedSector = ({
     innerRadius,
@@ -330,93 +356,82 @@ export const r11ColorsRings = (
     startAngle,
     endAngle,
     centerAngle,
-    noseRadiusFactor = 0.38,
   }: {
     innerRadius: number
     outerRadius: number
     startAngle: number
     endAngle: number
     centerAngle: number
-    noseRadiusFactor?: number
   }): paper.Path => {
-    const midAngle = (startAngle + endAngle) / 2
+    // Half-angle in radians
+    const halfAngle = (((endAngle - startAngle) / 2) * Math.PI) / 180
 
-    // Outer boundary points
+    // Exact tangent-circle geometry
+    const sinHalf = Math.sin(halfAngle)
+
+    const circleCenterRadius = innerRadius / (1 - sinHalf)
+
+    const circleRadius = circleCenterRadius * sinHalf
+
+    const tangentRadius = circleCenterRadius * Math.cos(halfAngle)
+
+    // Outer arc
     const outerStart = pointAt(outerRadius, startAngle)
     const outerEnd = pointAt(outerRadius, endAngle)
-    const outerMid = pointAt(outerRadius, midAngle)
+    const outerMid = pointAt(outerRadius, centerAngle)
 
-    // Width of this slice at the inner radius
-    const innerStart = pointAt(innerRadius, startAngle)
-    const innerEnd = pointAt(innerRadius, endAngle)
+    // Tangency points on the radial sides
+    const tangentStart = pointAt(tangentRadius, startAngle)
+    const tangentEnd = pointAt(tangentRadius, endAngle)
 
-    const innerChord = innerStart.getDistance(innerEnd)
-
-    // Radius of the rounded inward nose
-    const noseRadius = Math.min(
-      ringThickness * noseRadiusFactor,
-      innerChord / 2 - STROKE_WIDTH,
-    )
-
-    // Nose center is slightly farther OUT than innerRadius,
-    // so the cap rounds smoothly into the side edges.
-    const noseCenterRadius = innerRadius + noseRadius
-    const noseCenter = pointAt(noseCenterRadius, centerAngle)
-
-    // Find the two points where the side edges meet the nose circle.
-    // Approximation: move perpendicular to centerline in local tangent space.
-    const tangentAngle = ((centerAngle - 90) * Math.PI) / 180
-    const tangent = new paper.Point(
-      Math.cos(tangentAngle),
-      Math.sin(tangentAngle),
-    )
-
-    const noseLeft = noseCenter.subtract(tangent.multiply(noseRadius))
-    const noseRight = noseCenter.add(tangent.multiply(noseRadius))
-    const noseMid = pointAt(
-      Math.max(0, noseCenterRadius - noseRadius),
-      centerAngle,
-    )
-
-    // Side edge anchor points on the angular boundaries
-    const sideLeft = pointAt(innerRadius + noseRadius, startAngle)
-    const sideRight = pointAt(innerRadius + noseRadius, endAngle)
+    // Innermost point of the circular nose
+    const noseTip = pointAt(circleCenterRadius - circleRadius, centerAngle)
 
     const path = new paper.Path()
 
-    // Start on outer left
+    // Outer circular boundary
     path.moveTo(outerStart)
-
-    // Outer arc
     path.arcTo(outerMid, outerEnd)
 
-    // Right side inward
-    path.lineTo(sideRight)
+    // Straight right side to tangency
+    path.lineTo(tangentEnd)
 
-    // Rounded inner nose
-    path.arcTo(noseMid, sideLeft)
+    // Perfect circular nose
+    path.arcTo(noseTip, tangentStart)
 
-    // Left side outward
+    // Straight left side from tangency
     path.lineTo(outerStart)
 
     path.closed = true
+
     return path
   }
 
   /**
-   * Persistent emergent color layers
+   * Render emergent color layers.
    *
-   * Root: draw RGB as full center wedges
-   * Each later layer: draw only NEW colors (odd indices),
-   * each as a single persistent path extending outward.
+   * Root: 3 colors (R, G, B)
+   * Layer 1: 3 new colors (Y, C, M)
+   * Layer 2: 6 new colors
+   * Layer 3: 12 new colors
+   * Layer 4: 24 new colors
+   * Layer 5: 48 new colors
+   * Layer 6: 96 new colors
+   *
+   * Every path extends to maxRadius.
+   *
+   * Existing colors are never redrawn.
+   * New colors overlay their parents.
    */
   colorCounts.forEach((count, layerIndex) => {
     const isRoot = layerIndex === 0
-    const startRadius = layerIndex * ringThickness
-    const endRadius = rainbowInner
+
+    const innerRadius = layerIndex * ringThickness
+    const outerRadius = maxRadius
 
     for (let i = 0; i < count; i++) {
-      // Existing colors already belong to the previous layer
+      // Even indices already exist in the parent layer.
+      // Only odd indices introduce new colors.
       if (!isRoot && i % 2 === 0) continue
 
       const { startAngle, endAngle, centerAngle } = getSectorAngles(i, count)
@@ -425,13 +440,13 @@ export const r11ColorsRings = (
 
       const path = isRoot
         ? makeCenterSlice({
-            radius: endRadius,
+            radius: outerRadius,
             startAngle,
             endAngle,
           })
         : makeNosedSector({
-            innerRadius: startRadius,
-            outerRadius: endRadius,
+            innerRadius,
+            outerRadius,
             startAngle,
             endAngle,
             centerAngle,
@@ -441,69 +456,12 @@ export const r11ColorsRings = (
       path.strokeColor = STROKE_COLOR
       path.strokeWidth = STROKE_WIDTH
       path.strokeJoin = 'round'
-      path.strokeCap = 'round'
 
       paths.push(path)
     }
   })
 
-  /**
-   * Final dense rainbow ring
-   */
-  const rainbowCount = 180
-
-  const makeSector = ({
-    innerRadius,
-    outerRadius,
-    startAngle,
-    endAngle,
-  }: {
-    innerRadius: number
-    outerRadius: number
-    startAngle: number
-    endAngle: number
-  }): paper.Path => {
-    const midAngle = (startAngle + endAngle) / 2
-
-    const p1 = pointAt(innerRadius, startAngle)
-    const p2 = pointAt(outerRadius, startAngle)
-    const p3 = pointAt(outerRadius, endAngle)
-    const p4 = pointAt(innerRadius, endAngle)
-
-    const midOuter = pointAt(outerRadius, midAngle)
-    const midInner = pointAt(innerRadius, midAngle)
-
-    const path = new paper.Path()
-    path.moveTo(p1)
-    path.lineTo(p2)
-    path.arcTo(midOuter, p3)
-    path.lineTo(p4)
-    path.arcTo(midInner, p1)
-    path.closed = true
-
-    return path
-  }
-
-  for (let i = 0; i < rainbowCount; i++) {
-    const { startAngle, endAngle } = getSectorAngles(i, rainbowCount)
-    const hue = getHue(i, rainbowCount)
-
-    const path = makeSector({
-      innerRadius: rainbowInner,
-      outerRadius: maxRadius,
-      startAngle,
-      endAngle,
-    })
-
-    path.fillColor = getColor(hue)
-    path.strokeColor = STROKE_COLOR
-    path.strokeWidth = STROKE_WIDTH
-    path.strokeJoin = 'round'
-
-    paths.push(path)
-  }
-
-  // Clip to rounded vis area
+  // Clip all color paths to visualization area
   const visGroup = new paper.Group([visMask, ...paths])
   visGroup.clipped = true
 
