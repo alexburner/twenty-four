@@ -244,10 +244,10 @@ export const r11ColorsRings = (
   // +1 for white center, +1 for outer rainbow ring
   const ringCount = colorCounts.length + 2
   const ringThickness = maxRadius / ringCount
-  const whiteRadius = ringThickness * 0.75
-  const rainbowInner = maxRadius - ringThickness
+  const whiteRadius = ringThickness * 0.5
+  const rainbowInner = maxRadius - ringThickness - whiteRadius
 
-  // // BACKGROUND: Full-density radial rainbow
+  // BACKGROUND: Full-density radial rainbow
   // const rainbowPaths = drawRainbowPaths({
   //   center,
   //   radius: Math.hypot(visW / 2, visH / 2),
@@ -272,7 +272,14 @@ export const r11ColorsRings = (
   }
 
   // Center-aligned angular geometry
-  const getSectorAngles = (index: number, count: number) => {
+  const getSectorAngles = (
+    index: number,
+    count: number,
+  ): {
+    startAngle: number
+    endAngle: number
+    centerAngle: number
+  } => {
     const centerAngle = ROOT_OFFSET + (index / count) * 360
     const halfAngle = 180 / count
 
@@ -431,7 +438,7 @@ export const r11ColorsRings = (
    */
   const whiteCenter = new paper.Path.Circle({
     center,
-    radius: whiteRadius,
+    radius: ringThickness * 0.75, // whiteRadius
     fillColor: new paper.Color('white'),
     strokeColor: STROKE_COLOR,
     strokeWidth: STROKE_WIDTH,
@@ -446,10 +453,8 @@ export const r11ColorsRings = (
   const wheelGroup = new paper.Group([wheelMask, ...colorPaths, whiteCenter])
   wheelGroup.clipped = true
 
-  const visGroup = new paper.Group([
-    // ...rainbowPaths,
-    wheelGroup,
-  ])
+  // const visGroup = new paper.Group([...rainbowPaths, wheelGroup])
+  const visGroup = new paper.Group([wheelGroup])
   visGroup.rotate(180)
   visGroup.scale(-1, 1)
 
