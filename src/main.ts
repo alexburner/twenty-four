@@ -11,16 +11,16 @@ import { r10LightSpread } from './release-10/r10_light_spread'
 import { r10LightText } from './release-10/r10_light_text'
 import { r10TableD } from './release-10/r10_table_d'
 import { r10TableSpread } from './release-10/r10_table_spread'
-import {
-  r11ColorsRings,
-  r11ColorsSegment,
-  r11ColorsSpace,
-} from './release-11/r11_colors'
+import { r11ColorsBlocksRound } from './release-11/r11_colors--blocks_round'
+import { r11ColorsBlocksSquare } from './release-11/r11_colors--blocks_square'
+import { r11ColorsGradientRadial } from './release-11/r11_colors--gradient_radial'
+import { r11ColorsRings } from './release-11/r11_colors--rings'
+import { r11ColorsSegment } from './release-11/r11_colors--segment'
+import { r11ColorsSpace } from './release-11/r11_colors--space'
 import { r11DarkSwatch } from './release-11/r11_dark_swatch'
 import { r11DarkWhole } from './release-11/r11_dark_whole'
 import { r11LightSpread } from './release-11/r11_light_spread'
 import { r11LightText } from './release-11/r11_light_text'
-import { r11bColorsSegment, r11bColorsSpace } from './release-11b/r11b_colors'
 import { r11bDarkSwatch } from './release-11b/r11b_dark_swatch'
 import { r11bDarkWhole } from './release-11b/r11b_dark_whole'
 import { r11bLightSpread } from './release-11b/r11b_light_spread'
@@ -995,43 +995,29 @@ switch (document.location.hash) {
   }
   case '#r11-colors': {
     r11DrawFns([r11ColorsSpace])
-    r10DrawArgs([r11ColorsRings], {
-      saturation: 0.9,
-      brightness: 0.9,
-    })
-    r10DrawArgs([r11ColorsSegment], {
-      saturation: 0.9,
-      brightness: 0.9,
-    })
-    r10DrawArgs([r11bColorsSegment], {
-      saturation: 0.9,
-      brightness: 0.9,
-    })
-    r10DrawArgs([r11ColorsSegment], {
+    r10DrawArgs([r11ColorsGradientRadial], {
       saturation: 1,
       brightness: 1,
     })
-    r10DrawArgs([r11ColorsSegment], {
-      saturation: 0.9,
-      brightness: 0.9,
-    })
-    r10DrawArgs([r11ColorsSegment], {
-      saturation: 0.75,
-      brightness: 0.92,
-    })
-    r10DrawArgs([r11ColorsSegment], {
-      saturation: 0.6,
-      brightness: 0.95,
-    })
-    r10DrawArgs([r11ColorsSegment], {
-      saturation: 0.42,
-      brightness: 0.99,
-    })
-    // const r11SwatchColor = getSwatchColor(0, 1)
-    // r10DrawArgs([r11ColorsSegment], {
-    //   saturation: r11SwatchColor.saturation,
-    //   brightness: r11SwatchColor.brightness,
-    // })
+
+    const colorArgs = [
+      { saturation: 1, brightness: 1 },
+      { saturation: 0.9, brightness: 0.9 },
+      { saturation: 0.75, brightness: 0.92 },
+      // { saturation: 0.6, brightness: 0.95 },
+      // { saturation: 0.42, brightness: 0.99 },
+    ]
+    colorArgs.forEach((args) =>
+      r10DrawArgs(
+        [
+          r11ColorsRings,
+          r11ColorsSegment,
+          r11ColorsBlocksSquare,
+          r11ColorsBlocksRound,
+        ],
+        args,
+      ),
+    )
     break
   }
   case '#r11b-dark-swatch': {
@@ -1060,14 +1046,6 @@ switch (document.location.hash) {
     // r7List(r11bLightSpread, [47, 48])
     r7List(r11bLightSpread, [359, 360])
     r7List(r11bLightSpread, [Infinity])
-    break
-  }
-  case '#r11b-colors': {
-    r11DrawFns([r11bColorsSpace])
-    r10DrawArgs([r11bColorsSegment], {
-      saturation: 1,
-      brightness: 1,
-    })
     break
   }
   default: {
