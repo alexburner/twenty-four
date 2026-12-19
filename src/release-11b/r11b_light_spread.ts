@@ -55,7 +55,8 @@ const FILL_COLOR = new paper.Color('white')
 const ANGLE_COLOR = getSwatchColor(14, 24)
 const STROKE_WIDTH = FINE_STROKE_WIDTH * (8 / 3)
 const RADIUS = 75
-const DOT_RADIUS = FINE_STROKE_WIDTH * (15 / 3)
+// const DOT_RADIUS = FINE_STROKE_WIDTH * (15 / 3)
+const DOT_RADIUS = 12
 const FONT_SIZE = 44
 
 const ROUGHNESS = 100
@@ -131,8 +132,8 @@ export const r11bLightSpread = (
 
   // const centerLine =
   new paper.Path.Line({
-    from: new paper.Point([CANVAS_W / 2, BLEED]),
-    to: new paper.Point([CANVAS_W / 2, CANVAS_H - BLEED]),
+    from: new paper.Point([CANVAS_W / 2, 0]),
+    to: new paper.Point([CANVAS_W / 2, CANVAS_H]),
     strokeColor: STROKE_COLOR,
     strokeWidth: FINE_STROKE_WIDTH,
     strokeCap: 'round',

@@ -131,8 +131,8 @@ export const r11LightSpread = (
 
   // const centerLine =
   new paper.Path.Line({
-    from: new paper.Point([CANVAS_W / 2, BLEED]),
-    to: new paper.Point([CANVAS_W / 2, CANVAS_H - BLEED]),
+    from: new paper.Point([CANVAS_W / 2, 0]),
+    to: new paper.Point([CANVAS_W / 2, CANVAS_H]),
     strokeColor: STROKE_COLOR,
     strokeWidth: FINE_STROKE_WIDTH,
     strokeCap: 'round',

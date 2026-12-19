@@ -17,7 +17,7 @@ const SCALE = 1.0
 const STROKE_COLOR = new paper.Color('#333')
 const STROKE_WIDTH = FINE_STROKE_WIDTH
 const RADIUS = 180 * SCALE
-const DOT_RADIUS = 24 * SCALE
+const DOT_RADIUS = 24 * SCALE - 0.5
 
 const NAME_SIZE = 64
 

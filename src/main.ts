@@ -941,21 +941,19 @@ switch (document.location.hash) {
   }
   case '#r11-dark-swatch': {
     r7Range(r11DarkSwatch, 0, 24)
-    // r7List(r11DarkSwatch, [47, 48])
     r7List(r11DarkSwatch, [359, 360])
     r7List(r11DarkSwatch, [Infinity])
     break
   }
   case '#r11-dark-whole': {
+    // r7List(r11DarkWhole, [0])
     r7Range(r11DarkWhole, 0, 24)
-    // r7List(r11DarkWhole, [47, 48])
     r7List(r11DarkWhole, [359, 360])
     r7List(r11DarkWhole, [Infinity])
     break
   }
   case '#r11-light-text': {
     r7Range(r11LightText, 0, 24)
-    // r7List(r11LightText, [47, 48])
     r7List(r11LightText, [359, 360])
     r7List(r11LightText, [Infinity])
 
@@ -976,7 +974,6 @@ switch (document.location.hash) {
   }
   case '#r11-light-spread': {
     r7Range(r11LightSpread, 0, 24)
-    // r7List(r11LightSpread, [47, 48])
     r7List(r11LightSpread, [359, 360])
     r7List(r11LightSpread, [Infinity])
 
@@ -1022,28 +1019,25 @@ switch (document.location.hash) {
   }
   case '#r11b-dark-swatch': {
     r7Range(r11bDarkSwatch, 0, 24)
-    // r7List(r11bDarkSwatch, [47, 48])
     r7List(r11bDarkSwatch, [359, 360])
     r7List(r11bDarkSwatch, [Infinity])
     break
   }
   case '#r11b-dark-whole': {
+    // r7List(r11bDarkWhole, [0])
     r7Range(r11bDarkWhole, 0, 24)
-    // r7List(r11bDarkWhole, [47, 48])
     r7List(r11bDarkWhole, [359, 360])
     r7List(r11bDarkWhole, [Infinity])
     break
   }
   case '#r11b-light-text': {
     r7Range(r11bLightText, 0, 24)
-    // r7List(r11bLightText, [47, 48])
     r7List(r11bLightText, [359, 360])
     r7List(r11bLightText, [Infinity])
     break
   }
   case '#r11b-light-spread': {
     r7Range(r11bLightSpread, 0, 24)
-    // r7List(r11bLightSpread, [47, 48])
     r7List(r11bLightSpread, [359, 360])
     r7List(r11bLightSpread, [Infinity])
     break
